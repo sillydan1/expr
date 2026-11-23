@@ -133,3 +133,10 @@ TEST_CASE("multiplication, division and remainders bind tighter than addition an
     driver.parse_expressions("x := 1 + 2 * 3");
     CHECK(std::get<int>(driver.get_symbol_table({}).at("x")) == 7);
 }
+
+TEST_CASE("powers bind tighter than multiplication and are taken from right to left") {
+    CHECK(evaluate_int("2 * 3 ^ 2") == 18);
+    CHECK(evaluate_int("2 ^ 3 * 2") == 16);
+    CHECK(evaluate_int("2 ^ 3 ^ 2") == 512);
+    CHECK(evaluate_int("1 + 2 ^ 2") == 5);
+}
