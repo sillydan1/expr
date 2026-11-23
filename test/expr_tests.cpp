@@ -140,3 +140,13 @@ TEST_CASE("powers bind tighter than multiplication and are taken from right to l
     CHECK(evaluate_int("2 ^ 3 ^ 2") == 512);
     CHECK(evaluate_int("1 + 2 ^ 2") == 5);
 }
+
+TEST_CASE("implications bind the loosest and are taken from right to left") {
+    CHECK(evaluate_bool("x == 1 => y == 2", {{"x", 1}, {"y", 2}}));
+    CHECK_FALSE(evaluate_bool("x == 1 => y == 2", {{"x", 1}, {"y", 3}}));
+    CHECK(evaluate_bool("x == 1 => y == 2", {{"x", 0}, {"y", 3}}));
+    CHECK(evaluate_bool("a && b => c", {{"a", false}, {"b", false}, {"c", false}}));
+    CHECK_FALSE(evaluate_bool("a || b => c", {{"a", true}, {"b", true}, {"c", false}}));
+    CHECK(evaluate_bool("a => b => c", {{"a", false}, {"b", false}, {"c", false}}));
+    CHECK(evaluate_bool("!a => b", {{"a", true}, {"b", false}}));
+}
