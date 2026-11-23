@@ -115,3 +115,11 @@ add_executable(${PROJECT_NAME}_demo src/main.cpp)
 set_target_properties(${PROJECT_NAME}_demo PROPERTIES RPATH ${z3_SOURCE_DIR}/bin)
 target_link_libraries(${PROJECT_NAME}_demo ${PROJECT_NAME} expr_lang argvparse ${PROJECT_NAME}_generic_driver)
 target_link_libraries(${PROJECT_NAME}_generic_driver expr_lang)
+
+# NOTE: the tests are built when expr is the project being built, and not when it is a dependency of another project
+string(COMPARE EQUAL "${CMAKE_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}" EXPR_IS_TOP_LEVEL)
+option(EXPR_BUILD_TESTS "build the tests of expr" ${EXPR_IS_TOP_LEVEL})
+if(EXPR_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(test)
+endif()
