@@ -1,0 +1,122 @@
+/* MIT License
+ *
+ * Copyright (c) 2026 Asger Gitz-Johansen
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+#include "generic-driver.h"
+#include "symbol_table.h"
+#include <catch2/catch_test_macros.hpp>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+
+namespace {
+    // The parser reports its errors on the standard error, which this captures while it lives
+    class cerr_capture {
+    public:
+        cerr_capture() : previous{std::cerr.rdbuf(captured.rdbuf())} {}
+        ~cerr_capture() { std::cerr.rdbuf(previous); }
+        auto str() const -> std::string { return captured.str(); }
+    private:
+        std::ostringstream captured{};
+        std::streambuf* previous;
+    };
+
+    using symbols_t = std::initializer_list<std::pair<const std::string, expr::symbol_value_t>>;
+
+    auto table_of(symbols_t symbols) -> expr::symbol_table_t {
+        expr::symbol_table_t result{};
+        result.insert(symbols.begin(), symbols.end());
+        return result;
+    }
+
+    // The value of an expression
+    auto evaluate(const std::string& expression, symbols_t symbols = {}) -> expr::symbol_value_t {
+        expr::generic_driver driver{};
+        {
+            cerr_capture errors{};
+            INFO(expression);
+            try {
+                driver.parse_expressions(expression);
+            } catch(const std::logic_error&) {
+                FAIL(expression << ": " << errors.str());
+            }
+        }
+        return driver.get_expression_value(table_of(symbols));
+    }
+
+    auto evaluate_int(const std::string& expression, symbols_t symbols = {}) -> int {
+        auto value = evaluate(expression, symbols);
+        INFO(expression);
+        REQUIRE(std::holds_alternative<int>(value));
+        return std::get<int>(value);
+    }
+
+    auto evaluate_bool(const std::string& expression, symbols_t symbols = {}) -> bool {
+        auto value = evaluate(expression, symbols);
+        INFO(expression);
+        REQUIRE(std::holds_alternative<bool>(value));
+        return std::get<bool>(value);
+    }
+
+    // What the parser reports about a text that it cannot parse (empty if it can)
+    auto errors_of(const std::string& text) -> std::string {
+        expr::generic_driver driver{};
+        cerr_capture errors{};
+        try {
+            driver.parse_expressions(text);
+        } catch(const std::logic_error&) {
+            auto reported = errors.str();
+            return reported.empty() ? "unable to parse" : reported;
+        }
+        return {};
+    }
+}
+
+TEST_CASE("expressions are evaluated") {
+    CHECK(evaluate_int("1 + 2") == 3);
+    CHECK(evaluate_int("7 - 2 - 1") == 4);
+    CHECK(evaluate_int("x * 2", {{"x", 21}}) == 42);
+    CHECK(evaluate_int("(1 + 2) * 3") == 9);
+    CHECK(evaluate_int("-3 + 1") == -2);
+    CHECK(evaluate_bool("x > 3", {{"x", 4}}));
+    CHECK(evaluate_bool("!(a && b)", {{"a", true}, {"b", false}}));
+    CHECK(evaluate_bool("x == 1 && y == 2", {{"x", 1}, {"y", 2}}));
+}
+
+TEST_CASE("declarations are evaluated") {
+    expr::generic_driver driver{};
+    driver.parse_expressions("x := 1 + 2; y := x > 2");
+    auto symbols = driver.get_symbol_table(table_of({{"x", 3}}));
+    CHECK(std::get<int>(symbols.at("x")) == 3);
+    CHECK(std::get<bool>(symbols.at("y")));
+}
+
+TEST_CASE("the parser reports texts that are not expressions") {
+    for(const auto* text : {"1 +", "(1", "1 $ 2", "x := "}) {
+        INFO(text);
+        CHECK_FALSE(errors_of(text).empty());
+    }
+}
+
+TEST_CASE("dividing by zero is an error") {
+    CHECK_THROWS_AS(evaluate("1 / 0"), std::domain_error);
+    CHECK_THROWS_AS(evaluate("x / y", {{"x", 1}, {"y", 0}}), std::domain_error);
+}
