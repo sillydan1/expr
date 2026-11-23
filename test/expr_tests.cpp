@@ -120,3 +120,16 @@ TEST_CASE("dividing by zero is an error") {
     CHECK_THROWS_AS(evaluate("1 / 0"), std::domain_error);
     CHECK_THROWS_AS(evaluate("x / y", {{"x", 1}, {"y", 0}}), std::domain_error);
 }
+
+TEST_CASE("multiplication, division and remainders bind tighter than addition and subtraction") {
+    CHECK(evaluate_int("1 + 2 * 3") == 7);
+    CHECK(evaluate_int("2 * 3 + 1") == 7);
+    CHECK(evaluate_int("10 - 6 / 2") == 7);
+    CHECK(evaluate_int("1 + 7 % 4") == 4);
+    CHECK(evaluate_int("8 / 2 * 2") == 8);
+    CHECK(evaluate_int("10 - 2 - 3") == 5);
+    CHECK(evaluate_bool("1 + 2 * 3 == 7"));
+    expr::generic_driver driver{};
+    driver.parse_expressions("x := 1 + 2 * 3");
+    CHECK(std::get<int>(driver.get_symbol_table({}).at("x")) == 7);
+}
