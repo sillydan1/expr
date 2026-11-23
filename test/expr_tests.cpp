@@ -168,3 +168,13 @@ TEST_CASE("the scanner reports integers that do not fit in an int") {
         CHECK(errors_of(text).find("integer out of range") != std::string::npos);
     }
 }
+
+TEST_CASE("the parser reports clock values that do not fit in an int") {
+    auto value = evaluate("5_ms");
+    REQUIRE(std::holds_alternative<expr::clock_t>(value));
+    CHECK(std::get<expr::clock_t>(value).time_units == 5);
+    for(const auto* text : {"c == 2147483648_ms", "c := 99999999999999999999999_ms"}) {
+        INFO(text);
+        CHECK(errors_of(text).find("clock value out of range") != std::string::npos);
+    }
+}

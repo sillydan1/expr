@@ -24,6 +24,7 @@
 #include "expr-parser.hpp"
 #include "expr-scanner.hpp"
 #include <charconv>
+#include <stdexcept>
 #undef YY_DECL
 #define YY_DECL int expr::scanner::yylex(expr::parser::semantic_type* const lval, expr::parser::location_type* loc)
 using token = expr::parser::token;
@@ -90,7 +91,11 @@ type   int|long|float|double|string|bool|clock|timer|var|auto
                 return token::FLOAT; 
            }
 {clk}      { 
-                lval->build<expr::clock_t>(stoclk(YYText())); 
+                try {
+                    lval->build<expr::clock_t>(stoclk(YYText())); 
+                } catch(const std::out_of_range&) {
+                    throw expr::parser::syntax_error(*loc, "clock value out of range: " + std::string(YYText()));
+                }
                 return token::CLOCK; 
            }
 {bool}     { 
