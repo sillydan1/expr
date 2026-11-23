@@ -24,6 +24,7 @@
 #include "symbol_table.h"
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 
@@ -156,4 +157,14 @@ TEST_CASE("comparisons bind tighter than equalities") {
     CHECK_FALSE(evaluate_bool("x > 0 != y > 0", {{"x", 1}, {"y", 2}}));
     CHECK(evaluate_bool("true == 1 < 2"));
     CHECK(evaluate_bool("1 <= 2 == 3 >= 4 == false"));
+}
+
+TEST_CASE("the scanner reports integers that do not fit in an int") {
+    CHECK(evaluate_int("2147483647") == std::numeric_limits<int>::max());
+    CHECK(evaluate_int("-2147483647") == -std::numeric_limits<int>::max());
+    CHECK(evaluate_int("10L") == 10);
+    for(const auto* text : {"x == 2147483648", "x == -2147483649", "x := 99999999999", "99999999999999999999999"}) {
+        INFO(text);
+        CHECK(errors_of(text).find("integer out of range") != std::string::npos);
+    }
 }

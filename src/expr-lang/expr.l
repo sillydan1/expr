@@ -23,6 +23,7 @@
 %{
 #include "expr-parser.hpp"
 #include "expr-scanner.hpp"
+#include <charconv>
 #undef YY_DECL
 #define YY_DECL int expr::scanner::yylex(expr::parser::semantic_type* const lval, expr::parser::location_type* loc)
 using token = expr::parser::token;
@@ -78,7 +79,10 @@ type   int|long|float|double|string|bool|clock|timer|var|auto
                 return token::TYPE; 
            }
 {int}      { 
-                lval->build<int>(atoi(YYText())); 
+                int value{};
+                if(std::from_chars(YYText(), YYText() + YYLeng(), value).ec != std::errc{})
+                    throw expr::parser::syntax_error(*loc, "integer out of range: " + std::string(YYText()));
+                lval->build<int>(value); 
                 return token::NUMBER; 
            }
 {flt}      { 
