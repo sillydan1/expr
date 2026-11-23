@@ -77,7 +77,8 @@
 %left OR
 %left AND
 %left GT GE EE NE LE LT
-%left PLUS MINUS STAR SLASH PERCENT HAT
+%left PLUS MINUS
+%left STAR SLASH PERCENT HAT
 %left IMPLIES
 %precedence LPAREN NOT
 
