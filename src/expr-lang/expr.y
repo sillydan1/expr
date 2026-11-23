@@ -77,7 +77,8 @@
 %left XOR
 %left OR
 %left AND
-%left GT GE EE NE LE LT
+%left EE NE
+%left GT GE LE LT
 %left PLUS MINUS
 %left STAR SLASH PERCENT
 %right HAT
