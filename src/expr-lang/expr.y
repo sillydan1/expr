@@ -73,6 +73,7 @@
 %token <clock_t> CLOCK
 %nterm <syntax_tree_t> exp bin_op mono_op lit
 
+%right IMPLIES
 %left XOR
 %left OR
 %left AND
@@ -80,7 +81,6 @@
 %left PLUS MINUS
 %left STAR SLASH PERCENT
 %right HAT
-%left IMPLIES
 %precedence LPAREN NOT
 
 %%
