@@ -150,3 +150,10 @@ TEST_CASE("implications bind the loosest and are taken from right to left") {
     CHECK(evaluate_bool("a => b => c", {{"a", false}, {"b", false}, {"c", false}}));
     CHECK(evaluate_bool("!a => b", {{"a", true}, {"b", false}}));
 }
+
+TEST_CASE("comparisons bind tighter than equalities") {
+    CHECK(evaluate_bool("x > 0 == y > 0", {{"x", 1}, {"y", 2}}));
+    CHECK_FALSE(evaluate_bool("x > 0 != y > 0", {{"x", 1}, {"y", 2}}));
+    CHECK(evaluate_bool("true == 1 < 2"));
+    CHECK(evaluate_bool("1 <= 2 == 3 >= 4 == false"));
+}
