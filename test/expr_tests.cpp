@@ -178,3 +178,13 @@ TEST_CASE("the parser reports clock values that do not fit in an int") {
         CHECK(errors_of(text).find("clock value out of range") != std::string::npos);
     }
 }
+
+TEST_CASE("taking a remainder of a division by zero is an error") {
+    CHECK(evaluate_int("7 % 3") == 1);
+    CHECK_THROWS_AS(evaluate("1 % 0"), std::domain_error);
+    CHECK_THROWS_AS(evaluate("x % y", {{"x", 1}, {"y", 0}}), std::domain_error);
+    CHECK_THROWS_AS(evaluate("x % -1", {{"x", std::numeric_limits<int>::min()}}), std::domain_error);
+    CHECK_THROWS_AS(evaluate("5_ms % 0"), std::domain_error);
+    CHECK_THROWS_AS(evaluate("5_ms % 0_ms"), std::domain_error);
+    CHECK_THROWS_AS(evaluate("5 % 0_ms"), std::domain_error);
+}

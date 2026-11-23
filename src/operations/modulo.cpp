@@ -22,7 +22,9 @@
  */
 #include "operations/multiply.h"
 #include "operations/util.h"
+#include <limits>
 #include <sstream>
+#include <stdexcept>
 using namespace expr;
 
 template<typename T1, typename T2>
@@ -33,15 +35,23 @@ auto t_modulo(const T1&, const T2&) {
     return nullptr; // Must return something
 }
 template<> auto t_modulo(const int& x, const int& y) {
+    if(y == 0 || (x == std::numeric_limits<int>::min() && y == -1))
+        throw std::domain_error("Cannot take a remainder with zero or INT_MIN % -1");
     return x % y;
 }
 template<> auto t_modulo(const expr::clock_t& x, const int& y) {
+    if(y == 0)
+        throw std::domain_error("Cannot take a remainder with zero or INT_MIN % -1");
     return (int)(x.time_units % y);
 }
 template<> auto t_modulo(const expr::clock_t& x, const expr::clock_t& y) {
+    if(y.time_units == 0)
+        throw std::domain_error("Cannot take a remainder with zero or INT_MIN % -1");
     return expr::clock_t{x.time_units % y.time_units};
 }
 template<> auto t_modulo(const int& x, const expr::clock_t& y) {
+    if(y.time_units == 0)
+        throw std::domain_error("Cannot take a remainder with zero or INT_MIN % -1");
     return expr::clock_t{x % y.time_units};
 }
 
