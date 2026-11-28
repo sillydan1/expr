@@ -246,6 +246,8 @@ namespace expr {
             case "Private"_sh: return symbol_access_modifier_t::_private;
             case "protected"_sh: return symbol_access_modifier_t::_protected;
             case "Protected"_sh: return symbol_access_modifier_t::_protected;
+            case "extern"_sh: return symbol_access_modifier_t::_extern;
+            case "Extern"_sh: return symbol_access_modifier_t::_extern;
             default: throw std::logic_error(std::string{s+" is not a valid access modifier"}.c_str());
         }
     }
@@ -274,6 +276,7 @@ namespace expr {
             PROCESS_VAL(symbol_access_modifier_t::_private);
             PROCESS_VAL(symbol_access_modifier_t::_public);
             PROCESS_VAL(symbol_access_modifier_t::_protected);
+            PROCESS_VAL(symbol_access_modifier_t::_extern);
         }
 #undef PROCESS_VAL
 

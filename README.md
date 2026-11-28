@@ -8,6 +8,10 @@ A variable environment manipulation expression parser written in C++20 with flex
  4. Compile an expression into a syntax tree with the `expr::compiler` and evaluate the tree with `expr::interpreter`
  5. If compiled with the cmake option `ENABLE_Z3` you can leverage the [z3 theorem prover](https://github.com/Z3Prover/z3) to solve a satisfiability query
  6. Results are expressed in symbol-table variable assignments
+ 7. Declarations can have a type name and an access modifier (`public`, `private`, `protected` or `extern`), e.g.
+    `extern bool button := false`. The access modifier is part of the result of the `declaration_tree_builder` (the
+    `access_modifier` of the declarations, `private` by default), and it is up to the program to give it a meaning:
+    `extern` marks the variables that the environment declares, e.g. its inputs
 
 ## Compilation Instructions
 This project is compiled through cmake, so you can simply configure the project and make it like so:
