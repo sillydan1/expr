@@ -39,7 +39,6 @@ namespace expr {
         _private = 0, 
         _protected = 1,
         _public = 2,
-        // declared by the environment (e.g. inputs), not by the model
         _extern = 3
     };
 
