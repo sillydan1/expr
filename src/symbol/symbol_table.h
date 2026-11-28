@@ -38,7 +38,9 @@ namespace expr {
     enum class symbol_access_modifier_t {
         _private = 0, 
         _protected = 1,
-        _public = 2
+        _public = 2,
+        // declared by the environment (e.g. inputs), not by the model
+        _extern = 3
     };
 
     enum class symbol_type_name_t {
