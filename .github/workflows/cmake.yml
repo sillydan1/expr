@@ -10,7 +10,6 @@ on:
 
 env:
   BUILD_TYPE: Release
-  GIT_SUBMODULE_STRATEGY: recursive
 
 jobs:
   build-linux:
@@ -19,11 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v2
-      - name: Initialize Submodules
-        uses: snickerbockers/submodules-init@v4
+        uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get install -y flex bison make flexc++ bisonc++ libbison-dev libfl-dev cmake
+        run: sudo apt-get update && sudo apt-get install -y flex bison libfl-dev cmake
       - name: Create Build Environment
         run: cmake -E make_directory ${{github.workspace}}/build
       - name: Configure CMake
@@ -34,9 +31,13 @@ jobs:
         working-directory: ${{github.workspace}}/build
         shell: bash
         # Execute the build.  You can specify a specific target with "--target <NAME>"
-        run: cmake --build . --config $BUILD_TYPE -j$(nproc) --target expr
+        run: cmake --build . --config $BUILD_TYPE -j$(nproc)
+      - name: Test
+        working-directory: ${{github.workspace}}/build
+        shell: bash
+        run: ctest --build-config $BUILD_TYPE --output-on-failure
       - name: Upload Artifact
-        uses: actions/upload-artifact@v2
+        uses: actions/upload-artifact@v4
         with:
           name: library
           path: ${{ github.workspace }}/build/libexpr.so
