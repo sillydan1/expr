@@ -22,6 +22,10 @@
  */
 #include "generic-driver.h"
 #include "symbol_table.h"
+#include "ast-factory.h"
+#include "expr-lang/language-builder.h"
+#include "expr-parser.hpp"
+#include "expr-scanner.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
 #include <limits>
@@ -75,6 +79,21 @@ namespace {
         INFO(expression);
         REQUIRE(std::holds_alternative<bool>(value));
         return std::get<bool>(value);
+    }
+
+    // The declarations of a text, with their access modifiers and type names
+    auto declarations_of(const std::string& text) -> expr::declaration_tree_builder::result_t {
+        std::istringstream iss{text};
+        expr::ast_factory factory{};
+        expr::declaration_tree_builder builder{};
+        expr::scanner sc{iss, std::cerr, &factory};
+        expr::parser_args pa{text, &sc, &factory, &builder};
+        expr::parser p{pa};
+        cerr_capture errors{};
+        INFO(text);
+        if(p.parse() != 0)
+            FAIL(text << ": " << errors.str());
+        return builder.build();
     }
 
     // What the parser reports about a text that it cannot parse (empty if it can)
@@ -187,4 +206,32 @@ TEST_CASE("taking a remainder of a division by zero is an error") {
     CHECK_THROWS_AS(evaluate("5_ms % 0"), std::domain_error);
     CHECK_THROWS_AS(evaluate("5_ms % 0_ms"), std::domain_error);
     CHECK_THROWS_AS(evaluate("5 % 0_ms"), std::domain_error);
+}
+
+TEST_CASE("declarations have access modifiers") {
+    using expr::symbol_access_modifier_t;
+    auto result = declarations_of("a := 1; public b := 2; private int c := 3; protected d := 4; extern bool e := true; Extern f := 5");
+    REQUIRE(result.declarations.size() == 6);
+    CHECK(result.declarations.at("a").access_modifier == symbol_access_modifier_t::_private);
+    CHECK(result.declarations.at("b").access_modifier == symbol_access_modifier_t::_public);
+    CHECK(result.declarations.at("c").access_modifier == symbol_access_modifier_t::_private);
+    CHECK(result.declarations.at("c").type_name == expr::symbol_type_name_t::_int);
+    CHECK(result.declarations.at("d").access_modifier == symbol_access_modifier_t::_protected);
+    CHECK(result.declarations.at("e").access_modifier == symbol_access_modifier_t::_extern);
+    CHECK(result.declarations.at("e").type_name == expr::symbol_type_name_t::_bool);
+    CHECK(result.declarations.at("f").access_modifier == symbol_access_modifier_t::_extern);
+    CHECK(expr::stoaccmod("extern") == symbol_access_modifier_t::_extern);
+    std::ostringstream printed{};
+    printed << symbol_access_modifier_t::_extern;
+    CHECK(printed.str() == "symbol_access_modifier_t::_extern");
+}
+
+TEST_CASE("access modifiers are keywords only on their own") {
+    auto result = declarations_of("externals := 1; extern.x := 2; public_x := 3");
+    CHECK(result.declarations.at("externals").access_modifier == expr::symbol_access_modifier_t::_private);
+    CHECK(result.declarations.at("extern.x").access_modifier == expr::symbol_access_modifier_t::_private);
+    CHECK(result.declarations.at("public_x").access_modifier == expr::symbol_access_modifier_t::_private);
+    CHECK(evaluate_int("externals + 1", {{"externals", 1}}) == 2);
+    CHECK_FALSE(errors_of("extern public x := 1").empty());
+    CHECK_FALSE(errors_of("extern := 1").empty());
 }

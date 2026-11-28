@@ -46,7 +46,7 @@ flt    [0-9]+[.][0-9]+[fd]?
 bool   [Ff]alse|[Tt]rue
 str    \"(\\.|[^\\"])*\"
 blank  [ \t\r]
-accmod [Pp](ublic|rivate|rotected)
+accmod [Pp](ublic|rivate|rotected)|[Ee]xtern
 type   int|long|float|double|string|bool|clock|timer|var|auto
 
 %%
