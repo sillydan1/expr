@@ -24,12 +24,17 @@
 
 namespace expr {
     auto declaration_tree_builder::add_declaration(const std::string& identifier, const syntax_tree_t& tree, const symbol_access_modifier_t& access_modifier) -> declaration_tree_builder& {
-        result.declarations[identifier] = {access_modifier, symbol_type_name_t::_auto, tree};
-        return *this;
+        return declaration_tree_builder::add_declaration(identifier, tree, symbol_type_name_t::_auto, access_modifier);
     }
 
     auto declaration_tree_builder::add_declaration(const std::string& identifier, const syntax_tree_t& tree, const symbol_type_name_t& type_name, const symbol_access_modifier_t& access_modifier) -> declaration_tree_builder& {
-        result.declarations[identifier] = {access_modifier, type_name, tree};
+        auto& declaration = result.declarations[identifier];
+        declaration = {access_modifier, type_name, tree};
+        // The generic driver keeps just the tree for later evaluation.
+        if(auto* root = std::get_if<root_t>(&declaration.tree.node))
+            root->type_name = type_name;
+        else if(type_name != symbol_type_name_t::_auto)
+            declaration.tree = syntax_tree_t{root_t{type_name}}.concat(tree);
         return *this;
     }
 

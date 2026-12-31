@@ -24,8 +24,37 @@
 #include "driver/parse-error.h"
 #include <overload>
 #include <algorithm>
+#include <sstream>
 
 namespace expr {
+    static void apply_declared_type(symbol_type_name_t type, symbol_value_t& value) {
+        using enum symbol_type_name_t;
+        const auto actual = std::visit(ya::overload{
+            [](int){ return _int; },
+            [](float){ return _float; },
+            [](bool){ return _bool; },
+            [](const std::string&){ return _string; },
+            [](const clock_t&){ return _clock; }
+        }, static_cast<const underlying_symbol_value_t&>(value));
+        if(type == actual || (type == _long && actual == _int) || (type == _double && actual == _float))
+            return;
+        if(const auto* i = std::get_if<int>(&value)) {
+            if(type == _float || type == _double) {
+                value = static_cast<float>(*i);
+                return;
+            }
+            if(type == _clock) {
+                if(*i < 0)
+                    throw std::domain_error("cannot initialize a clock with a negative integer");
+                value = clock_t{static_cast<unsigned int>(*i)};
+                return;
+            }
+        }
+        std::ostringstream error;
+        error << "cannot initialize " << type << " from " << actual;
+        throw std::domain_error(error.str());
+    }
+
     evaluator::evaluator(const symbol_table_ref_collection_t& environments, const symbol_operator& op) : environments{environments}, op{op} {
         
     }
@@ -77,9 +106,12 @@ namespace expr {
                 },
                 [](const symbol_value_t& o){ return o; },
                 [&](const root_t& r){
-                    if(!tree.children().empty())
-                        return evaluate(tree.children()[0]);
-                    throw parse_error("ROOT has no children()");
+                    if(tree.children().empty())
+                        throw parse_error("ROOT has no children()");
+                    auto value = evaluate(tree.children()[0]);
+                    if(r.type_name != symbol_type_name_t::_auto)
+                        apply_declared_type(r.type_name, value);
+                    return value;
                 },
                 [](auto&&){ throw parse_error("operator type not recognized"); }
         ), static_cast<const underlying_syntax_node_t&>(tree.node));

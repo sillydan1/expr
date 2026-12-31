@@ -12,6 +12,9 @@ A variable environment manipulation expression parser written in C++20 with flex
     `extern bool button := false`. The access modifier is part of the result of the `declaration_tree_builder` (the
     `access_modifier` of the declarations, `private` by default), and it is up to the program to give it a meaning:
     `extern` marks the variables that the environment declares, e.g. its inputs
+ 8. The evaluator checks the declared type after evaluating the right-hand side. An omitted type, `auto` or `var`
+    keeps the result's type. An integer can initialize a `float` (`double`) and a non-negative integer can initialize
+    a `clock` (`timer`), e.g. `clock x := 0`. Other type mismatches throw `std::domain_error`.
 
 ## Compilation Instructions
 This project is compiled through cmake, so you can simply configure the project and make it like so:

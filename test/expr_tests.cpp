@@ -21,6 +21,7 @@
  * SOFTWARE.
  */
 #include "generic-driver.h"
+#include "driver/evaluator.h"
 #include "symbol_table.h"
 #include "ast-factory.h"
 #include "expr-lang/language-builder.h"
@@ -127,6 +128,60 @@ TEST_CASE("declarations are evaluated") {
     auto symbols = driver.get_symbol_table(table_of({{"x", 3}}));
     CHECK(std::get<int>(symbols.at("x")) == 3);
     CHECK(std::get<bool>(symbols.at("y")));
+}
+
+TEST_CASE("clocks declared with an integer advance just like clock literals") {
+    expr::generic_driver driver{};
+    auto symbols = driver.parse_symbol_table("public clock x := 0; public clock y := 0_ms; timer z := 1 + 2");
+    symbols.delay(5);
+    CHECK(std::get<expr::clock_t>(symbols.at("x")).time_units == 5);
+    CHECK(std::get<expr::clock_t>(symbols.at("y")).time_units == 5);
+    CHECK(std::get<expr::clock_t>(symbols.at("z")).time_units == 8);
+}
+
+TEST_CASE("declaration types apply after evaluating the right-hand side in the current environment") {
+    expr::generic_driver driver{};
+    driver.parse_expressions("extern clock x := start");
+    CHECK_THROWS_AS(driver.get_symbol_table(table_of({{"start", false}})), std::domain_error);
+    driver.parse_expressions("double y := start / 2; auto a := start; var b := 4_ms; c := true");
+    auto symbols = driver.get_symbol_table(table_of({{"start", 5}}));
+    CHECK(std::get<expr::clock_t>(symbols.at("x")).time_units == 5);
+    CHECK(std::get<float>(symbols.at("y")) == 2.0f);
+    CHECK(std::get<int>(symbols.at("a")) == 5);
+    CHECK(std::get<expr::clock_t>(symbols.at("b")).time_units == 4);
+    CHECK(std::get<bool>(symbols.at("c")));
+
+    driver.parse_expressions("x := \"changed\"");
+    symbols = driver.get_symbol_table(table_of({{"start", 6}}));
+    CHECK(std::get<std::string>(symbols.at("x")) == "changed");
+    CHECK(std::get<float>(symbols.at("y")) == 3.0f);
+}
+
+TEST_CASE("explicit types reject incompatible values at evaluation time") {
+    for(const auto* text : {"clock x := \"test\"", "clock x := -1", "timer x := 1.5", "bool x := 1",
+                            "string x := false", "int x := 1.5", "long x := true", "float x := \"2\""}) {
+        INFO(text);
+        expr::generic_driver driver{};
+        CHECK_THROWS_AS(driver.parse_symbol_table(text), std::domain_error);
+        driver.parse_expressions(text);
+        CHECK_THROWS_AS(driver.get_symbol_table({}), std::domain_error);
+    }
+}
+
+TEST_CASE("declaration trees retain their types when evaluated directly") {
+    auto result = declarations_of("float x := 2; bool y := 2 > 1; long z := 3L; string s := \"ok\"; clock bad := false");
+    expr::evaluator e{{}, expr::symbol_operator{}};
+    CHECK(std::get<float>(e.evaluate(result.declarations.at("x").tree)) == 2.0f);
+    CHECK(std::get<bool>(e.evaluate(result.declarations.at("y").tree)));
+    CHECK(std::get<int>(e.evaluate(result.declarations.at("z").tree)) == 3);
+    CHECK(std::get<std::string>(e.evaluate(result.declarations.at("s").tree)) == "ok");
+    CHECK_THROWS_AS(e.evaluate(result.declarations.at("bad").tree), std::domain_error);
+
+    expr::declaration_tree_builder builder{};
+    auto literal = expr::ast_factory{}.build_literal(7);
+    builder.add_declaration("t", literal, expr::symbol_type_name_t::_clock);
+    CHECK(std::get<expr::clock_t>(e.evaluate(builder.build().declarations.at("t").tree)).time_units == 7);
+    CHECK(std::get<int>(e.evaluate(literal)) == 7);
 }
 
 TEST_CASE("the parser reports texts that are not expressions") {
