@@ -130,7 +130,9 @@ namespace expr {
         // TODO: For better lookup performance, save the hashes of identifiers instead (with a #ifndef NDEBUG option so you can debug the string)
         std::string ident;
     };
-    struct root_t {};
+    struct root_t {
+        symbol_type_name_t type_name = symbol_type_name_t::_auto;
+    };
 
     using underlying_syntax_node_t = std::variant<identifier_t, operator_t, root_t, symbol_value_t>;
     struct syntax_node_t : public underlying_syntax_node_t {
